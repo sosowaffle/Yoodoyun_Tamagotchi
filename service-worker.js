@@ -1,0 +1,59 @@
+/* GitHub Pages project-path friendly PWA, no birthday image in the offline cache. */
+const SCOPE = new URL(self.registration.scope);
+const PREFIX = "doyeon-tamagotchi-" + encodeURIComponent(SCOPE.pathname) + "-";
+const CACHE = PREFIX + "v1";
+const FILES = [
+  "index.html", "manifest.webmanifest", "daily-content.js", "daily-engine.js", "growth.js",
+  "icons/app-192.png", "icons/app-512.png",
+  "assets/room.png", "assets/doyeon.png", "assets/doyeon_sleep.png",
+  "assets/doyeon_study.png", "assets/doyeon_star.png", "assets/sosowaffle.png"
+];
+const FILE_SET = new Set(FILES);
+const full = path => new URL(path, SCOPE).href;
+function validResponse(path, response) {
+  if (!response.ok || response.redirected || !response.url || new URL(response.url).origin !== SCOPE.origin) return false;
+  const t=(response.headers.get("content-type")||"").toLowerCase();
+  if(path==="index.html")return t.includes("text/html");
+  if(path.endsWith(".js"))return /javascript|ecmascript/.test(t);
+  if(path.endsWith(".webmanifest"))return /manifest\+json|application\/json|application\/octet-stream/.test(t);
+  return t.startsWith("image/");
+}
+self.addEventListener("install", event => event.waitUntil((async()=>{
+  const cache=await caches.open(CACHE);
+  try{
+    await Promise.all(FILES.map(async path=>{
+      const response=await fetch(full(path),{credentials:"same-origin",cache:"reload",redirect:"follow"});
+      if(!validResponse(path,response))throw new Error("Unable to prepare "+path);
+      await cache.put(full(path), response);
+    }));
+    await self.skipWaiting();
+  }catch(error){await caches.delete(CACHE);throw error}
+})()));
+self.addEventListener("activate",event=>event.waitUntil((async()=>{
+  for(const key of await caches.keys())if(key.startsWith(PREFIX)&&key!==CACHE)await caches.delete(key);
+  await self.clients.claim();
+})()));
+self.addEventListener("fetch",event=>{
+  const request=event.request,url=new URL(request.url);
+  if(request.method!=="GET"||url.origin!==SCOPE.origin||!url.pathname.startsWith(SCOPE.pathname))return;
+  const relative=url.pathname.slice(SCOPE.pathname.length);
+  // The birthday picture and encrypted archive are always network-only.
+  if(relative==="assets/birthday.png"||relative.startsWith("private-release/")||relative==="service-worker.js")return;
+  const isNav=request.mode==="navigate"&&(relative===""||relative==="index.html");
+  const path=isNav?"index.html":relative;
+  if(!FILE_SET.has(path))return;
+  if(isNav){
+    event.respondWith((async()=>{
+      try{return await fetch(request)}catch(error){
+        const cache=await caches.open(CACHE);return await cache.match(full("index.html"))||Response.error();
+      }
+    })());
+  }else{
+    event.respondWith((async()=>{
+      const cache=await caches.open(CACHE);
+      const cached=await cache.match(full(path));
+      if(cached)return cached;
+      try{return await fetch(request)}catch(error){return Response.error()}
+    })());
+  }
+});
