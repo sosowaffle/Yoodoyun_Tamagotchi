@@ -1,9 +1,9 @@
 /* GitHub Pages project-path friendly PWA, no birthday image in the offline cache. */
 const SCOPE = new URL(self.registration.scope);
 const PREFIX = "doyeon-tamagotchi-" + encodeURIComponent(SCOPE.pathname) + "-";
-const CACHE = PREFIX + "v1";
+const CACHE = PREFIX + "v7";
 const FILES = [
-  "index.html", "manifest.webmanifest", "daily-content.js", "daily-engine.js", "growth.js",
+  "index.html", "manifest.webmanifest", "daily-content-v7.js", "daily-engine-v7.js", "growth-v7.js", "journey-v7.js",
   "icons/app-192.png", "icons/app-512.png",
   "assets/room.png", "assets/doyeon.png", "assets/doyeon_sleep.png",
   "assets/doyeon_study.png", "assets/doyeon_star.png", "assets/sosowaffle.png"
@@ -37,7 +37,7 @@ self.addEventListener("fetch",event=>{
   const request=event.request,url=new URL(request.url);
   if(request.method!=="GET"||url.origin!==SCOPE.origin||!url.pathname.startsWith(SCOPE.pathname))return;
   const relative=url.pathname.slice(SCOPE.pathname.length);
-  // The birthday picture and encrypted archive are always network-only.
+  // The birthday picture is always network-only.
   if(relative==="assets/birthday.png"||relative.startsWith("private-release/")||relative==="service-worker.js")return;
   const isNav=request.mode==="navigate"&&(relative===""||relative==="index.html");
   const path=isNav?"index.html":relative;
