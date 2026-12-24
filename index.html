@@ -97,6 +97,7 @@ button.hud-hint.sleep-eta{grid-column:1/-1;display:block;width:100%;padding:4px 
 .handbook-grid{display:grid;grid-template-columns:1fr;gap:8px}.handbook-tile{display:flex;align-items:center;gap:11px;text-align:left;padding:11px;border:1px solid #ddc8ed;border-radius:12px;background:linear-gradient(135deg,#fffaff,#f4ebfc);min-height:65px;color:#684986}.handbook-tile>span{display:grid;place-items:center;flex-shrink:0;width:38px;height:38px;font-size:23px;border-radius:10px;background:#ebddf7}.handbook-tile>div{flex:1;min-width:0}.handbook-tile b{display:block;font-size:14px;line-height:1.4}.handbook-tile small{display:block;font-size:11px;line-height:1.5;color:#886f98;margin-top:3px}.handbook-tile i{font-style:normal;font-size:22px;color:#a28abb;font-weight:700}
 .guide-highlight{border:1px solid #cabbeb;background:linear-gradient(130deg,#eeeaff,#f6edfd);border-radius:13px;padding:14px;color:#6c56a0;margin-bottom:13px}.guide-highlight small{display:flex;align-items:center;justify-content:space-between;font-size:12px}.guide-highlight strong{display:block;font-size:24px;letter-spacing:-.045em;margin:6px 0 4px;font-variant-numeric:tabular-nums}.guide-highlight>span{font-size:12px;color:#75658a}.guide-section{border-bottom:1px solid #ebdff2;padding:11px 0 12px}.guide-section:first-child{padding-top:0}.guide-section:last-of-type{border-bottom:0}.guide-section h3{font-size:15px;letter-spacing:-.025em;color:#6c4d89;line-height:1.5;margin:0 0 8px}.guide-section p,.guide-bullets{font-size:12px;color:#665970;line-height:1.7;margin:8px 0 0;overflow-wrap:anywhere}.guide-bullets{padding-left:18px}.guide-bullets li+li{margin-top:6px}.guide-table-wrap{border:1px solid #e3d4ee;border-radius:9px;overflow:auto;max-width:100%;background:#fffaff}.guide-table{width:100%;border-collapse:collapse;font-size:11.5px;text-align:left;line-height:1.5;color:#65536f;font-variant-numeric:tabular-nums;table-layout:auto}.guide-table th,.guide-table td{padding:7px 6px;overflow-wrap:anywhere;vertical-align:top;border-bottom:1px solid #eee4f3}.guide-table thead th{background:#efe4f8;color:#77578e;font-weight:800}.guide-table tbody th{color:#73548c;font-weight:750}.guide-table tbody tr:last-child>*{border-bottom:0}.guide-table td{font-size:11px}#guide-back{margin-top:10px}
 @media(max-width:350px){.release-head time{font-size:10px}.guide-table{font-size:10.5px}.guide-table th,.guide-table td{padding:6px 4px}.guide-table td{font-size:10px}.info-footer{gap:6px}}
+.exit-copy{font-size:15px;line-height:1.65;color:#66547d;margin:4px 0 18px}.exit-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.exit-actions button{margin:0;min-height:46px;width:100%;font-size:14px}
 </style>
 </head>
 <body>
@@ -154,7 +155,7 @@ button.hud-hint.sleep-eta{grid-column:1/-1;display:block;width:100%;padding:4px 
 </main>
 <div class="modal" id="modal" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheettitle"><div class="sheet-head"><div><h2 id="sheettitle"></h2><p id="sheetsub"></p></div><button class="close" id="close" aria-label="닫기">×</button></div><div id="content"></div></section></div>
 <div class="toast" role="status" id="toast"></div>
-<script src="daily-content-v7.js"></script><script src="daily-engine-v7.js"></script><script src="growth-v7.js"></script><script src="journey-v7.js"></script><script src="app-info-v9-1.js"></script><script src="bgm-v9-1.js"></script>
+<script src="daily-content-v7.js"></script><script src="daily-engine-v7.js"></script><script src="growth-v7.js"></script><script src="journey-v7.js"></script><script src="app-info-v9-2.js"></script><script src="bgm-v9-2.js"></script>
 <script>
 const $=id=>document.getElementById(id),KEY='doyeon-pocket-v2',OLD='doyeon-little-world-v1';
 const day=(d=new Date())=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
@@ -248,6 +249,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('./service-wor
 
 initializeDailyUI();initializeJourney();initializeGrowth();visit();clock();initializeAppInfo();if(state.sleeping)msg('쿨쿨… 도연이가 자고 있어.');else msg('어서 와! 오늘도 같이 성장하자.');setInterval(()=>{tick();clock();render()},15000);setInterval(idleLife,24000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();clock();render()}else{tick();save()}});if(!storageOK)toast('이 브라우저에서 기록을 저장할 수 없어요.');
 </script>
+<script src="exit-confirm-v9.js"></script>
 </body>
 </html>
 
