@@ -1,9 +1,9 @@
 /* GitHub Pages project-path friendly PWA, no birthday image in the offline cache. */
 const SCOPE = new URL(self.registration.scope);
 const PREFIX = "doyeon-tamagotchi-" + encodeURIComponent(SCOPE.pathname) + "-";
-const CACHE = PREFIX + "v8.3.0";
+const CACHE = PREFIX + "v8.4.0";
 const FILES = [
-  "index.html", "manifest.webmanifest", "daily-content-v7.js", "daily-engine-v7.js", "growth-v8-3.js", "journey-v7.js", "app-info-v9-3.js", "bgm-v9-2.js", "exit-confirm-v9.js",
+  "index.html", "manifest.webmanifest", "daily-content-v7.js", "daily-engine-v7.js", "growth-v8-4.js", "journey-v7.js", "app-info-v9-4.js", "bgm-v9-2.js", "exit-confirm-v9.js",
   "assets/bgm/season-of-you.mp3", "assets/bgm/us-one-spring-day.mp3",
   "icons/app-192.png", "icons/app-512.png",
   "assets/room.png", "assets/doyeon.png", "assets/doyeon_sleep.png",
