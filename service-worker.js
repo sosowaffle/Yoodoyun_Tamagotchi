@@ -1,9 +1,9 @@
 /* GitHub Pages project-path friendly PWA, no birthday image in the offline cache. */
 const SCOPE = new URL(self.registration.scope);
 const PREFIX = "doyeon-tamagotchi-" + encodeURIComponent(SCOPE.pathname) + "-";
-const CACHE = PREFIX + "v8.5.0";
+const CACHE = PREFIX + "v9.0.0";
 const FILES = [
-  "index.html", "manifest.webmanifest", "daily-content-v7.js", "daily-engine-v8-5.js", "room-decor-v8-5.js", "growth-v8-4.js", "journey-v7.js", "app-info-v9-5.js", "bgm-v9-2.js", "exit-confirm-v9.js",
+  "index.html", "manifest.webmanifest", "daily-content-v9.js", "daily-engine-v9.js", "room-decor-v9.js", "growth-v9.js", "journey-v9.js", "app-info-v9-6.js", "bgm-v9-2.js", "exit-confirm-v9.js", "activity-v9.js", "report-v9.js", "assets/activity-scenes.png",
   "assets/bgm/season-of-you.mp3", "assets/bgm/us-one-spring-day.mp3",
   "icons/app-192.png", "icons/app-512.png",
   "assets/room.png", "assets/doyeon.png", "assets/doyeon_sleep.png",
@@ -26,6 +26,7 @@ self.addEventListener("install", event => event.waitUntil((async()=>{
     await Promise.all(FILES.map(async path=>{
       const response=await fetch(full(path),{credentials:"same-origin",cache:"reload",redirect:"follow"});
       if(!validResponse(path,response))throw new Error("Unable to prepare "+path);
+      if(path==="index.html"&&!(await response.clone().text()).includes('name="doyeon-build" content="9.0.0"'))throw new Error("Mixed deployment");
       await cache.put(full(path), response);
     }));
     await self.skipWaiting();
@@ -57,7 +58,7 @@ self.addEventListener("fetch",event=>{
   if(!FILE_SET.has(path))return;
   if(isNav){
     event.respondWith((async()=>{
-      try{return await fetch(request)}catch(error){
+      try{const response=await fetch(request,{cache:"no-store"});if(!response.ok)throw new Error("Navigation unavailable");return response}catch(error){
         const cache=await caches.open(CACHE);return await cache.match(full("index.html"))||Response.error();
       }
     })());
@@ -66,8 +67,9 @@ self.addEventListener("fetch",event=>{
       const cache=await caches.open(CACHE);
       const cached=await cache.match(full(path));
       if(cached)return path.endsWith(".mp3") ? cachedRange(request,cached) : cached;
-      try{return await fetch(request)}catch(error){return Response.error()}
+      try{const response=await fetch(request,{cache:"no-store"});if(!response.ok)throw new Error("Navigation unavailable");return response}catch(error){return Response.error()}
     })());
   }
 });
+
 

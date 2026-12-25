@@ -1,28 +1,25 @@
+const MAX_LEVEL=100; // historical appearance milestone only
 /* Unlimited leveling on the original curve. Stage 100 is a milestone, not a cap. */
-const xpRequired=level=>45+Math.floor(2.6*(level-1)+.015*(level-1)**2);
-const XP_THRESHOLDS=[0,0];
-function extendXPThresholds(){
- const l=XP_THRESHOLDS.length-1;
- XP_THRESHOLDS.push(XP_THRESHOLDS[l]+xpRequired(l));
-}
+const safeXP=x=>Number.isFinite(Number(x))?Math.min(Number.MAX_SAFE_INTEGER,Math.max(0,Math.floor(Number(x)))):0;
+const xpRequired=level=>{const k=BigInt(Math.max(0,Math.floor(level)-1));return Number(45n+(520n*k+3n*k*k)/200n)};
+const XP_REMAINDERS=[0n];
+for(let k=0n;k<200n;k++)XP_REMAINDERS.push(XP_REMAINDERS.at(-1)+(520n*k+3n*k*k)%200n);
 function xpForLevel(level){
- const target=Math.max(1,Math.floor(level));
- while(XP_THRESHOLDS.length<=target)extendXPThresholds();
- return XP_THRESHOLDS[target];
+ const n=BigInt(Math.max(0,Math.floor(level)-1)),s=n*(n-1n)/2n,q=n*(n-1n)*(2n*n-1n)/6n;
+ return Number(45n*n+(520n*s+3n*q-(n/200n*XP_REMAINDERS[200]+XP_REMAINDERS[Number(n%200n)]))/200n)
 }
 function levelFromXP(xp){
- const total=Number.isFinite(xp)?Math.max(0,xp):0;
- while(total>=XP_THRESHOLDS[XP_THRESHOLDS.length-1])extendXPThresholds();
- let lo=1,hi=XP_THRESHOLDS.length-1;
- while(lo<hi){const m=Math.ceil((lo+hi)/2);if(total>=XP_THRESHOLDS[m])lo=m;else hi=m-1}
- return lo;
+ const t=safeXP(xp);let lo=1,hi=2;
+ while(xpForLevel(hi)<=t)hi*=2;
+ while(lo+1<hi){const m=Math.floor((lo+hi)/2);if(xpForLevel(m)<=t)lo=m;else hi=m}
+ return lo
 }
 /* Restore the original earned XP plus all XP actually earned during v8.3.0.
    Legacy saves that skipped v8.3.0 already use the original scale. */
 function migrateGrowthBalance(){
- if(state.growthBalanceVersion==='8.4.0')return;
+ if(state.growthBalanceVersion==='8.4.0'){state.bond=Math.max(safeXP(state.bond),safeXP(state.xpLedgerV9));state.xpLedgerV9=state.bond;save();return;}
  const n=Number(state.bond),beforeXP=Number.isFinite(n)?Math.max(0,Math.floor(n)):0;
- let priorLevel=Math.min(100,levelFromXP(beforeXP)),restoredXP=beforeXP;
+ let priorLevel=levelFromXP(beforeXP),restoredXP=beforeXP;
  if(state.growthBalanceVersion==='8.3.0'){
   const previousRequired=l=>45+Math.floor(2.6*(l-1)+2.9*(l-1)**2);
   let threshold=0;
@@ -38,7 +35,7 @@ function migrateGrowthBalance(){
   }
   restoredXP=Math.max(restoredXP,xpForLevel(priorLevel));
  }
- state.bond=restoredXP;
+ state.bond=Math.max(safeXP(restoredXP),safeXP(state.xpLedgerV9));state.xpLedgerV9=state.bond;restoredXP=state.bond;
  const restoredLevel=levelFromXP(restoredXP);
  if(restoredLevel>priorLevel){
   state.coins=(state.coins||0)+(restoredLevel-priorLevel)*2;
@@ -75,7 +72,7 @@ function growthRewards(){
 let xpFlyTimer,growthNoticeTimer;
 function addXP(amount,reason='돌보기'){
  if(!(amount>0))return;
- const oldLevel=levels();state.bond+=amount;state.lastXP={amount,reason,time:Date.now()};
+ const oldLevel=levels();state.bond=safeXP(Math.max(safeXP(state.bond),safeXP(state.xpLedgerV9))+amount);state.xpLedgerV9=state.bond;state.lastXP={amount,reason,time:Date.now()};
  const now=levels();if(now>oldLevel){state.coins=(state.coins||0)+(now-oldLevel)*2;state.stars+=(Math.floor(now/5)-Math.floor(oldLevel/5))*3}
  const unlocked=growthRewards();
  if($('xp-pop')){$('xp-pop').textContent='+'+amount+' XP';$('xp-pop').classList.remove('show');void $('xp-pop').offsetWidth;$('xp-pop').classList.add('show');clearTimeout(xpFlyTimer);xpFlyTimer=setTimeout(()=>$('xp-pop').classList.remove('show'),1100)}
@@ -106,13 +103,14 @@ function guideSheet(){
  <div><span>🐾</span><section><b>다마고치 돌보기</b><p>쓰다듬을 때마다 +1 XP. 잠들어 있어도 경험치를 얻어요. 시간이 지나면 상태가 낮아지고 수면으로 체력이 회복돼요. 도연이는 죽거나 사라지지 않아요.</p></section></div>
  <div><span>🪙</span><section><b>돌봄 코인과 식료품 가게</b><p>출석·퀘스트·서재·놀이·선물로 코인을 모아서 음식을 구매해요. 음식마다 효과가 다르고, 성장하면 메뉴가 늘어나요. 구매한 음식은 냉장고에 보관해 필요할 때 먹일 수 있어요.</p></section></div>
  <div><span>✦</span><section><b>경험치와 성장</b><p>레벨별 필요 XP는 기존의 완만한 성장 곡선을 따르고, 100레벨 이후에도 계속 레벨업할 수 있어요. 돌봄 XP는 횟수 제한 없이 쌓여요. 8개의 성장 단계에서 외형, 장식, 효과, 코인 보상을 얻어요.</p></section></div>
- <div><span>📅</span><section><b>매일 출석 및 퀘스트</b><p>한국 시간 자정마다 갱신돼요. 꾸준히 돌아오면 730일 누적 출석 보상까지 모을 수 있어요. 크리스마스와 생일의 한정 출석 보상도 유지돼요.</p></section></div>
+ <div><span>📅</span><section><b>매일 출석 및 퀘스트</b><p>한국 시간 자정마다 갱신돼요. 꾸준히 돌아오면 730일 누적 출석 보상까지 모을 수 있어요. 특별한 날의 출석 기록도 유지돼요.</p></section></div>
  <div><span>🏅</span><section><b>주간·월간 여정</b><p>일주일과 한 달 목표를 달성해 코인과 별 조각, XP를 모아요. 월간 목표를 모두 달성하면 해당 달의 여정 도장을 받아요. 지난 기간의 달성한 보상도 놓치지 않게 정산해요.</p></section></div>
  <div><span>📖</span><section><b>역사·신학 서재</b><p>두 분야의 일일 문제와 해설을 확인하고 보상을 받아요. 정답을 맞히면 돌봄 코인도 추가로 얻어요.</p></section></div>
  <div><span>🎮</span><section><b>놀이터</b><p>별 찾기와 문헌 짝 맞추기를 즐겨요. 성공하면 경험치와 기분을, 하루 첫 3회 성공 시 코인도 얻어요.</p></section></div>
  <div><span>🏺</span><section><b>장식과 수집 도감</b><p>별 조각 교환소에서 방 장식을 모으고, 먹어 본 음식을 도감에 수집해요. 월간 도장과 누적 기록도 확인할 수 있어요.</p></section></div>
  <div><span>💌</span><section><b>마니또 우편함</b><p>소소와플이 남긴 단 하나의 편지를 언제든 읽어요.</p></section></div>
- <div><span>🎂</span><section><b>3월 20일</b><p>2027년 3월 20일 한국 시간부터 특별 축하 그림과 선물이 열려요.</p></section></div>
+ <div><span>🎂</span><section><b>3월 20일</b><p>3월 20일에 다시 찾아와 주세요.</p></section></div>
  </div><p class="muted">육성 기록과 오늘의 마음은 현재 기기의 브라우저에만 저장돼요. 현금 결제나 카메라·마이크가 필요하지 않아요.</p>`);
 }
 function initializeGrowth(){growthRewards();save();$('growth-open').onclick=growthSheet;$('growth-link').onclick=growthSheet;$('guide-open').onclick=guideSheet}
+
